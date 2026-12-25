@@ -1,7 +1,7 @@
 import { recent, tones, valid, parsePaste, type Line } from './context.js';
 import { readChat } from './reader.js';
 import { suggest, ServiceError, type Suggestions } from './sarvam.js';
-import { loadSettings, saveSettings } from './settings.js';
+import { importKey, loadSettings, saveSettings } from './settings.js';
 import { el, label, showLines, showSuggestions, showError, clearSuggestions, wipe } from './view.js';
 
 const windowId = (await chrome.windows.getCurrent()).id!;
@@ -15,6 +15,8 @@ let pending: AbortController | undefined;
 let retryAt = 0;
 const details = el<HTMLDetailsElement>('context');
 const keyInput = el<HTMLInputElement>('key');
+const env = el<HTMLInputElement>('env');
+let imported = '';
 const remember = el<HTMLInputElement>('remember');
 const automatic = el<HTMLInputElement>('automatic');
 const pasted = el<HTMLTextAreaElement>('pasted');
@@ -203,6 +205,7 @@ function openSettings() {
   cancel();
   if (!el('conversation').hidden) showActions();
   el('settingsError').hidden = true;
+  el('importStatus').hidden = true;
   el('settings').hidden = false;
   el('workspace').hidden = true;
   el('configure').hidden = true;
@@ -217,6 +220,7 @@ function openSettings() {
 }
 
 function closeSettings() {
+  imported = '';
   keyInput.value = '';
   el('workspace').hidden = false;
   el('configure').hidden = false;
@@ -226,7 +230,7 @@ function closeSettings() {
 }
 
 async function storeSettings(forget: boolean) {
-  const key = forget ? '' : keyInput.value.trim() || settings.key;
+  const key = forget ? '' : keyInput.value.trim() || imported || settings.key;
   const next = { key, automatic: automatic.checked, remember: !forget && remember.checked, tone: settings.tone };
   if (!forget && !/^[!-~]+$/.test(key)) {
     el('settingsError').textContent = 'Enter a Sarvam key without spaces.';
@@ -244,6 +248,30 @@ async function storeSettings(forget: boolean) {
   }
 }
 
+el('import').onclick = () => env.click();
+env.onchange = async () => {
+  const file = env.files?.[0];
+  env.value = '';
+  if (!file) return;
+  const raw = file.size <= 65536 ? await file.text().catch(() => '') : '';
+  if (el('settings').hidden) return;
+  const key = importKey(raw);
+  el('settingsError').hidden = Boolean(key);
+  if (!key) {
+    el('settingsError').textContent = 'Choose a file up to 64 KB containing SARVAM_API_KEY or paste your key.';
+    return;
+  }
+  imported = key;
+  keyInput.value = '';
+  keyInput.placeholder = 'Key imported · Save to apply';
+  el('importStatus').textContent = 'Read SARVAM_API_KEY locally. The file stays on this device.';
+  el('importStatus').hidden = false;
+};
+keyInput.oninput = () => {
+  imported = '';
+  keyInput.placeholder = settings.key ? 'Key saved · Paste to replace' : 'Paste your API key';
+  el('importStatus').hidden = true;
+};
 el('preferences').onsubmit = e => { e.preventDefault(); void storeSettings(false); };
 el('forget').onclick = () => storeSettings(true);
 el('back').onclick = closeSettings;

@@ -3,6 +3,16 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {recent, parsePaste, valid} from '../dist/context.js';
 import {requestBody, parseResult, suggest} from '../dist/sarvam.js';
+import {importKey} from '../dist/settings.js';
+
+test('imports only a literal Sarvam key from a local env file', () => {
+  assert.equal(importKey('OTHER=x\nexport SARVAM_API_KEY = "fixture" # test\r\nEXTRA=y'),'fixture');
+  assert.equal(importKey("SARVAM_API_KEY='a-b'"),'a-b');
+  assert.equal(importKey('SARVAM_API_KEY=fixture-only\n'),'fixture-only');
+  for (const input of ['# SARVAM_API_KEY=sample', 'SARVAM_API_KEY=\nOTHER=foo', 'SARVAM_API_KEY=$OTHER', 'OTHER=fixture']) {
+    assert.equal(importKey(input),'');
+  }
+});
 
 const now = new Date(2026, 11, 25, 1, 30);
 const row = (when, text = 'hello') => ({from:'them', text, when});

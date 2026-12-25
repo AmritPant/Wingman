@@ -7,6 +7,14 @@ export interface Settings {
   tone: Tone;
 }
 
+// Read only the one assignment. Never evaluate shell syntax or interpolate other values.
+export function importKey(contents: string) {
+  const match = contents.match(/^[ \t]*(?:export[ \t]+)?SARVAM_API_KEY[ \t]*=[ \t]*(?:"([^"\s]+)"|'([^'\s]+)'|([^\s"'#]+))[ \t]*(?:#.*)?$/m);
+  const value = match?.[1] || match?.[2] || match?.[3] || '';
+  if (!/^[!-~]+$/.test(value) || /[$`]/.test(value)) return '';
+  return value;
+}
+
 export async function loadSettings(): Promise<Settings> {
   await chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
   const local = await chrome.storage.local.get(['key', 'automatic', 'tone']);

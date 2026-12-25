@@ -100,7 +100,8 @@ aside p { font-size: 14px; margin-top: 6px; color: #523c21; white-space: pre-wra
 #preferences { margin-top: 24px; }
 #preferences .row { margin: 7px 0 22px; font-size: 13px; min-height: 32px; }
 #preferences a { text-decoration: none; }
-#forget { color: #943b29; }
+#forget { color: #943b29; margin: 12px auto 0; }
+#preferences #importStatus { margin: -10px 0 16px; color: var(--accent); }
 #preferences p { margin-top: 8px; }
 #preferences .primary { margin-top: 24px; }
 .toggle { display: flex; gap: 8px; align-items: center; cursor: pointer; }

@@ -13,10 +13,10 @@ A Chrome side panel that reads the open WhatsApp Web conversation when you click
 
 2. Open `chrome://extensions` in desktop Chrome 120 or newer. Enable **Developer mode**, click **Load unpacked**, and select the generated **dist** folder. Pin Wingman in the extensions menu.
 3. Click Wingman on a new tab and select **Try an example chat**. This fictional example uses prewritten replies and works offline.
-4. To get live suggestions, open the gear menu, enter a [Sarvam API key](https://indus.sarvam.ai/key-management) and save. Leave **Suggest on toolbar click** enabled for one-click requests. Turn it off to review each excerpt first.
+4. To get live suggestions, open the gear menu and enter a [Sarvam API key](https://indus.sarvam.ai/key-management) or use **Import .env** with a local file containing `SARVAM_API_KEY=your_key`. Click **Save settings**. Leave **Suggest on toolbar click** enabled for one-click requests. Turn it off to review each excerpt first.
 5. Open a conversation in [WhatsApp Web](https://web.whatsapp.com/), scroll to its latest messages and click Wingman. Change tone or try again for another pair of drafts. Edit a draft in place, copy it, then paste it into WhatsApp yourself.
 
-The extension runs entirely in Chrome and calls Sarvam directly using your own key. There is no server to deploy. After editing the code, rebuild and click the extension’s reload button in Chrome.
+The extension runs entirely in Chrome and calls Sarvam directly using your own key. There is no server to deploy. The optional file picker reads a literal key locally and ignores other variables. Keep this file outside the extension folder. After editing the code, rebuild and click the extension’s reload button in Chrome.
 
 ## What gets shared
 

@@ -60,7 +60,16 @@ try {
   console.log('PASS • native side panel, scoped capture, no requests before setup');
   await click('#ask');
   await screenshot('settings');
-  await value('#key','fixture-only');
+  await evaluate(`(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(['UNRELATED=ignore\\nSARVAM_API_KEY=fixture-only'], '.env'));
+    const input = document.querySelector('#env');
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change'));
+  })()`);
+  await waitFor('!document.querySelector("#importStatus").hidden');
+  assert.equal(await evaluate('document.querySelector("#key").value'), '');
+  assert.equal(await evaluate('document.querySelector("#env").files.length'), 0);
   await click('button[type=submit]');
   await waitFor('document.getElementById("settings").hidden');
   assert.equal(calls.length,0);
@@ -68,6 +77,7 @@ try {
   await waitFor('!document.querySelector("#result").hidden');
   assert.equal(calls.length,1);
   assert.equal(calls[0].url,'https://api.sarvam.ai/v2/chat/completions');
+  assert.equal(calls[0].headers['api-subscription-key'],'fixture-only');
   const payload=JSON.parse(calls[0].postData);
   assert.equal(payload.model,'sarvam-105b-conversations');
   assert.deepEqual(JSON.parse(payload.messages[1].content),{tone:'Natural',messages:[

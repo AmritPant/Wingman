@@ -101,8 +101,10 @@
       <input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="Paste your API key">
       <div class="row">
         <a href="https://indus.sarvam.ai/key-management" target="_blank" rel="noreferrer">Get a key from Sarvam ↗</a>
-        <button id="forget" type="button" class="text push">Forget key</button>
+        <button id="import" type="button" class="text push" title="Read SARVAM_API_KEY from a local file">Import .env</button>
+        <input type="file" id="env" hidden>
       </div>
+      <p id="importStatus" class="small" role="status" hidden></p>
       <label class="toggle"><input type="checkbox" id="remember"><span>Remember on this device</span></label>
       <p class="small" id="storageHelp"></p>
       <hr>
@@ -111,6 +113,7 @@
       <p class="small">Messages may include personal details. Wingman keeps no chat history. Sarvam’s own data policies and charges apply.</p>
       <p id="settingsError" role="alert" hidden></p>
       <button class="primary" type="submit">Save settings</button>
+      <button id="forget" type="button" class="text">Forget key</button>
     </form>
   </main>
   <footer><svg><use href="#lock"/></svg> <span id="foot">Only you can send a reply.</span></footer>
