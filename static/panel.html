@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wingman</title>
+  <link rel="stylesheet" href="panel.css">
+  <script type="module" src="panel.js"></script>
+</head>
+<body>
+  <svg hidden xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="gear" viewBox="0 0 24 24"><path d="m9.5 2-.8 2.4-2 .9-2.3-.7-2.3 4 1.9 1.8v3.2l-1.9 1.8 2.3 4 2.3-.7 2 .9.8 2.4h5l.8-2.4 2-.9 2.3.7 2.3-4-1.9-1.8v-3.2l1.9-1.8-2.3-4-2.3.7-2-.9-.8-2.4Z"/><circle cx="12" cy="12" r="3.6"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="3"/><path d="M5 16H4a1 1 0 0 1-1-1V6a3 3 0 0 1 3-3h9a1 1 0 0 1 1 1v1"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-2 7M20 4v6h-6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM19 2v6m-3-3h6"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+    <symbol id="chat" viewBox="0 0 24 24"><path d="M7 19 3 21V7q0-4 4-4h10q4 0 4 4v8q0 4-4 4Z"/><path d="M8 9h8m-8 4h4"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="m14 5 7 7-7 7M21 12H3"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+  </svg>
+  <header class="brand">
+    <img src="wing.svg" width="31" height="31" alt="">
+    <strong>Wingman</strong>
+    <button class="icon push" id="configure" title="Settings" aria-label="Settings"><svg><use href="#gear"/></svg></button>
+  </header>
+  <main id="workspace">
+    <section id="empty" hidden>
+      <img class="hero" src="flight.svg" alt="">
+      <h1 id="welcome">What should I say?</h1>
+      <p id="guide">Open a chat in WhatsApp Web, then click Wingman in your toolbar for two replies and an idea for what to ask next.</p>
+      <button class="primary" id="start">Open WhatsApp Web <svg><use href="#arrow"/></svg></button>
+      <button class="secondary" id="example"><svg><use href="#chat"/></svg> Try an example chat</button>
+      <button class="text" id="manual">Paste messages instead</button>
+      <button class="text" id="connect">Connect Sarvam AI</button>
+    </section>
+    <section id="paste" hidden>
+      <button class="text" id="cancelPaste"><svg><use href="#back"/></svg> Back</button>
+      <h1>Paste messages</h1>
+      <p>Use one line per message. Start your own lines with “Me:” and check the speakers before sharing.</p>
+      <textarea id="pasted" aria-label="Chat excerpt" rows="8" placeholder="Them: Are you free later?&#10;Me: After work, yes!"></textarea>
+      <p class="small">Up to 12 lines and 2,000 characters.</p>
+      <button class="primary" id="preview">Review messages <svg><use href="#arrow"/></svg></button>
+    </section>
+    <section id="conversation" hidden>
+      <div class="row identity">
+        <span class="avatar" id="initial"></span>
+        <div class="grow">
+          <strong id="name" dir="auto"></strong>
+          <span class="small" id="metadata"></span>
+        </div>
+        <button class="icon" id="clear" title="Clear chat" aria-label="Clear chat"><svg><use href="#cross"/></svg></button>
+      </div>
+      <details id="context">
+        <summary>
+          <span class="kicker" id="lastSpeaker"></span>
+          <span id="snippet" dir="auto"></span>
+          <svg><use href="#chevron"/></svg>
+        </summary>
+        <div id="messages"></div>
+        <p id="contextNote" class="small"></p>
+      </details>
+      <p id="notice" class="note" hidden></p>
+      <div id="options">
+        <div class="row">
+          <h2>Reply tone</h2>
+          <button id="reread" class="text push"><svg><use href="#refresh"/></svg> Read chat</button>
+        </div>
+        <div role="group" aria-label="Reply tone" id="tones"></div>
+      </div>
+      <div id="request">
+        <p class="small" id="share"></p>
+        <button id="ask" class="primary"></button>
+      </div>
+      <div id="loading" hidden>
+        <div role="status" class="row"><span class="spinner"></span> Writing your replies…</div>
+        <button id="cancel" class="text">Cancel</button>
+      </div>
+      <section id="result" hidden>
+        <div class="row">
+          <h2>Reply ideas</h2>
+          <button id="again" class="text push"><svg><use href="#refresh"/></svg> Try again</button>
+        </div>
+        <div id="drafts" aria-live="polite"></div>
+        <aside>
+          <div class="row"><svg><use href="#spark"/></svg><strong>What to mention next</strong></div>
+          <p id="mention" dir="auto"></p>
+        </aside>
+      </section>
+      <button class="secondary" id="endExample">Back to my chats <svg><use href="#arrow"/></svg></button>
+    </section>
+    <p id="problem" role="alert" hidden></p>
+  </main>
+  <main id="settings" hidden>
+    <button class="text" id="back"><svg><use href="#back"/></svg> Back</button>
+    <h1>Settings</h1>
+    <form id="preferences">
+      <label for="key">Sarvam API key</label>
+      <input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="Paste your API key">
+      <div class="row">
+        <a href="https://indus.sarvam.ai/key-management" target="_blank" rel="noreferrer">Get a key from Sarvam ↗</a>
+        <button id="forget" type="button" class="text push">Forget key</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="remember"><span>Remember on this device</span></label>
+      <p class="small" id="storageHelp"></p>
+      <hr>
+      <label class="toggle"><input type="checkbox" id="automatic"><span>Suggest on toolbar click</span></label>
+      <p class="small">Each click sends up to 12 loaded messages from the last 3 days and your tone directly to Sarvam AI. Turn this off to review the text first.</p>
+      <p class="small">Messages may include personal details. Wingman keeps no chat history. Sarvam’s own data policies and charges apply.</p>
+      <p id="settingsError" role="alert" hidden></p>
+      <button class="primary" type="submit">Save settings</button>
+    </form>
+  </main>
+  <footer><svg><use href="#lock"/></svg> <span id="foot">Only you can send a reply.</span></footer>
+  <template id="card">
+    <article>
+      <div class="row">
+        <strong class="kicker"></strong>
+        <button class="copy text push"><svg><use href="#copy"/></svg><span>Copy</span></button>
+      </div>
+      <textarea class="draft" rows="1" dir="auto"></textarea>
+    </article>
+  </template>
+  <template id="line">
+    <div class="line">
+      <select><option value="them">Them</option><option value="me">Me</option></select>
+      <textarea rows="1" dir="auto"></textarea>
+      <button class="icon"><svg><use href="#cross"/></svg></button>
+    </div>
+  </template>
+</body>
+</html>

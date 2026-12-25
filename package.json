@@ -1,0 +1,18 @@
+{
+  "name": "wingman",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A Chrome side panel for thoughtful WhatsApp replies.",
+  "scripts": {
+    "build": "tsc && node scripts/build.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "test:chrome": "npm run build && node tests/chrome.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "@types/chrome": "^0.1.32",
+    "playwright": "1.66.0",
+    "typescript": "5.9.3"
+  }
+}
