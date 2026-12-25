@@ -8,6 +8,7 @@ const windowId = (await chrome.windows.getCurrent()).id!;
 let settings = await loadSettings();
 let lines: Line[] = [];
 let source: 'chat' | 'paste' | 'sample' = 'chat';
+let older = false;
 let generation = 0;
 let activeTabId: number | undefined;
 let guard: chrome.runtime.Port | undefined;
@@ -21,8 +22,8 @@ const remember = el<HTMLInputElement>('remember');
 const automatic = el<HTMLInputElement>('automatic');
 const pasted = el<HTMLTextAreaElement>('pasted');
 
-function view(section: 'empty' | 'paste' | 'conversation') {
-  for (const id of ['empty', 'paste', 'conversation']) el(id).hidden = id !== section;
+function view(section: 'empty' | 'paste' | 'conversation' | 'reading') {
+  for (const id of ['empty', 'paste', 'conversation', 'reading']) el(id).hidden = id !== section;
   el('foot').textContent = 'Only you can send a reply.';
 }
 
@@ -39,14 +40,18 @@ function reset() {
   guard = undefined;
   cancel();
   lines = [];
+  older = false;
   wipe();
   window.scrollTo(0, 0);
 }
 
-function empty(reason?: string) {
+function empty(reason?: string, heading = 'Choose a chat') {
+  if (!reason && activeTabId !== undefined) {
+    reason = 'Read the current WhatsApp conversation or choose another chat.';
+  }
   reset();
   view('empty');
-  el('welcome').textContent = reason ? 'Choose a chat' : 'What should I say?';
+  el('welcome').textContent = reason ? heading : 'What should I say?';
   el('guide').textContent = reason ?? 'Open a chat in WhatsApp Web, then click Wingman in your toolbar for two replies and an idea for what to ask next.';
   el('connect').hidden = Boolean(settings.key);
   label('start', reason ? 'Read current chat' : 'Open WhatsApp Web', reason ? 'refresh' : 'arrow');
@@ -65,7 +70,7 @@ function showActions() {
   const last = lines.at(-1);
   const countLabel = count + (count === 1 ? ' message' : ' messages');
   const length = lines.reduce((sum, line) => sum + line.text.length, 0);
-  const origin = sample ? 'Example chat' : source === 'paste' ? 'Pasted' : 'Last 3 days';
+  const origin = sample ? 'Example chat' : source === 'paste' ? 'Pasted' : older ? 'Loaded text' : 'Last 3 days';
   el('metadata').textContent = origin + ' · ' + countLabel;
   el('lastSpeaker').textContent = details.open ? (sample ? 'Fictional example' : 'Review messages') :
     last ? (last.from === 'me' ? 'Your last message' : 'Last message') : 'No messages';
@@ -145,26 +150,52 @@ async function generate() {
 
 async function capture(expectedId?: number) {
   reset();
+  view('reading');
   const version = generation;
   try {
     const [tab] = await chrome.tabs.query({ active: true, windowId });
     if (version !== generation) return;
     if (expectedId !== undefined && tab?.id !== expectedId) return changedChat();
-    if (!tab?.id || !tab.url?.startsWith('https://web.whatsapp.com/')) return empty();
-    activeTabId = tab.id;
+    if (!tab?.id || !tab.url?.startsWith('https://web.whatsapp.com/')) {
+      empty();
+      if (!tab?.url) el('guide').textContent = 'Switch to the WhatsApp Web tab and click Wingman in Chrome’s toolbar to allow access to that tab.';
+      return;
+    }
+    const tabId = tab.id;
+    activeTabId = tabId;
     const channel = crypto.randomUUID();
-    const [injection] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id }, func: readChat, args: [channel]
-    });
+    const read = async () => (await chrome.scripting.executeScript({
+      target: { tabId }, func: readChat, args: [channel]
+    }))[0];
+    let injection = await read();
+    const retrying = Boolean(injection?.result?.error);
+    // The side panel resize can cause WhatsApp to rebuild its virtualized list.
+    // Wait briefly for a stable render, without requiring repeated clicks.
+    for (const ms of [250, 550]) {
+      if (version !== generation || !injection?.result?.error || injection.result.error === 'inactive') break;
+      await new Promise(resolve => setTimeout(resolve, ms));
+      if (version !== generation) return;
+      injection = await read();
+    }
     if (version !== generation) return;
     const chat = injection?.result;
-    if (!chat) return empty('Open a WhatsApp conversation with text messages, wait for it to load, then read the chat again.');
-    const excerpt = recent(chat.rows);
-    if (!excerpt.messages.length) {
-      return empty('No dated text from the last 3 days was found. Scroll to recent messages or paste a few lines instead.');
+    if (!chat) return empty('WhatsApp didn’t respond. Reload WhatsApp Web and click the Wingman toolbar icon.', 'Couldn’t read this tab');
+    if (chat.error === 'inactive') return empty('Keep the WhatsApp tab visible while reading a conversation.');
+    if (chat.error === 'no-chat') return empty('Open a conversation in WhatsApp Web, then read the current chat.');
+    if (chat.error === 'mixed') return empty('WhatsApp is switching conversations. Try again when the new chat finishes loading.', 'Chat is changing');
+    if (chat.error === 'media') return empty('Only media is visible. Scroll to load some text messages and try again.', 'No text loaded');
+    if (!chat.rows) return empty('This chat is open, but no readable text is loaded. Scroll to a text message and try again.', 'No text loaded');
+    const now = new Date();
+    const dated = recent(chat.rows, now);
+    const includeOlder = dated.messages.length === 0;
+    if (includeOlder && expectedId !== undefined) {
+      return empty('No text from the last three days was found. Read the current chat to review older or undated messages locally.', 'No recent text');
     }
+    // An explicit side-panel read always opens local review. Only a toolbar click
+    // can request suggestions automatically, and only for the dated excerpt.
+    const excerpt = includeOlder ? recent(chat.rows, now, navigator.language, true) : dated;
     // Bind the excerpt to this document and chat before showing it or making a request.
-    const port = chrome.tabs.connect(tab.id, { name: channel, documentId: injection.documentId });
+    const port = chrome.tabs.connect(tab.id, { name: channel, documentId: injection?.documentId });
     guard = port;
     port.onDisconnect.addListener(() => {
       void chrome.runtime.lastError;
@@ -178,8 +209,12 @@ async function capture(expectedId?: number) {
       port.onMessage.removeListener(ready);
       clearTimeout(timeout);
       source = 'chat';
+      older = includeOlder;
       lines = excerpt.messages;
       const notes = [
+        retrying && 'The conversation was loading. Check the selected chat before sharing.',
+        includeOlder && 'No recent text found. These messages are older or undated. Review them before sharing.',
+        excerpt.uncertain && 'Check the speaker labels. Some messages had no clear sender.',
         chat?.group && 'Group chat. Other speakers are labeled “Them”.',
         excerpt.review && 'Check the excerpt. The date format was ambiguous.',
         excerpt.skipped && 'Some messages without readable dates were left out.',

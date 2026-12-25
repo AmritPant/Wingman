@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "minimum_chrome_version": "120",
   "name": "Wingman",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Find words for your next WhatsApp reply. Read recent messages on click and get two drafts and a follow-up from Sarvam AI.",
   "icons": { "16": "16.png", "32": "32.png", "48": "48.png", "128": "128.png" },
   "action": { "default_title": "Wingman • Suggest replies to this chat" },

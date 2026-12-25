@@ -26,6 +26,28 @@ const chat = `<!doctype html><html><meta charset="utf-8"><body>
   <footer contenteditable>Unsent text</footer></main></body></html>`;
 const suggestions = { brief: 'How was it, Maa? 😊', personal: 'Maa, you did it! What was the first song they taught you?',
   mention: 'Ask about her favorite part of the class. It gives her room to tell you the story.' };
+// Current Web layout has nested text spans, opaque row IDs and no message-in/out classes.
+function modernRow(id, side, text, offset = 0, tail = '') {
+  return `<div role="row"><div data-id="${id}"><div data-virtualized>
+    <div data-testid="msg-container" style="width:40%;margin-${side}:auto">
+      ${tail && `<span data-icon="tail-${tail}"></span>`}
+      <div data-testid="quoted-message"><span class="selectable-text">Quoted text</span></div>
+      <div data-pre-plain-text="[2:10 PM, ${iso(offset)}] Private Name: ">
+        <span class="selectable-text copyable-text" data-testid="selectable-text">
+          <span class="selectable-text copyable-text" data-testid="selectable-text">${text}</span>
+          <span data-testid="msg-meta">2:10 PM</span>
+        </span>
+      </div>
+    </div></div></div></div>`;
+}
+const media = '<div role="row"><div data-id="xyz"><div data-testid="media-album"></div></div></div>';
+const modern = `<header><span title="Friend">Friend</span></header>
+  ${modernRow('a','right','Hello',0,'in')}
+  ${modernRow('b','right','Free on Saturday?')}
+  ${modernRow('c','left','Let me check',0,'out')}
+  ${modernRow('d','left','Yes!')}
+  ${media}
+  <footer><div contenteditable="true"><p class="selectable-text">Private draft</p></div></footer>`;
 await mkdir('test-results',{recursive:true});
 const { context, close } = await startBrowser();
 try {
@@ -119,6 +141,46 @@ try {
   assert.deepEqual(local, {automatic:false,tone:'Natural'});
   assert.deepEqual(session,{key:'fixture-only'});
   console.log('PASS • switching chats aborts a pending request and leaves no excerpt in storage');
+  const setChat = html => page.locator('#main').evaluate((el, html) => { el.innerHTML = html; }, html);
+  const reviewed = () => evaluate(`Array.from(document.querySelectorAll('.line'),
+    row => [row.querySelector('select').value, row.querySelector('textarea').value])`);
+  const before = calls.length;
+  await setChat(modern);
+  await click('#start');
+  await waitFor('document.querySelectorAll(".line").length===4');
+  assert.deepEqual(await reviewed(), [['them','Hello'],['them','Free on Saturday?'],['me','Let me check'],['me','Yes!']]);
+  await click('#reread');
+  await waitFor('document.querySelectorAll(".line").length===4');
+  assert.equal(calls.length,before);
+  await page.locator('[data-id="d"]').evaluate(el => el.dataset.id='recycled');
+  await waitFor('!document.querySelector("#empty").hidden');
+  console.log('PASS • Read current chat handles opaque IDs, nested text, speaker alignment, albums and recycled rows');
+  await setChat('<header></header>'+media);
+  await click('#start');
+  await waitFor('document.querySelector("#guide").innerText.includes("media")');
+  await click('#start');
+  await waitFor('!document.querySelector("#reading").hidden');
+  await setChat('<header></header>'+modernRow('older','right','Earlier message',7,'in'));
+  await waitFor('document.querySelector("#context").open');
+  assert.deepEqual(await reviewed(),[['them','Earlier message']]);
+  await click('#reread');
+  await waitFor('document.querySelector("#context").open');
+  assert.deepEqual(await reviewed(),[['them','Earlier message']]);
+  await click('#configure');
+  await click('#automatic');
+  await click('button[type=submit]');
+  await waitFor('document.getElementById("settings").hidden');
+  await launch();
+  await waitFor('document.querySelector("#welcome").innerText==="No recent text"');
+  assert.deepEqual(await reviewed(),[]);
+  assert.equal(await evaluate('document.querySelector("#start").innerText.trim()'),'Read current chat');
+  await click('#start');
+  await waitFor('document.querySelector("#context").open');
+  assert.deepEqual(await reviewed(),[['them','Earlier message']]);
+  assert.match(await evaluate('document.querySelector("#notice").innerText'),/older or undated/);
+  assert.equal(calls.length,before);
+  await click('#clear');
+  console.log('PASS • media-only guidance, delayed rendering and explicit review of older text');
   await click('#example');
   await screenshot('example');
   await click('#endExample');

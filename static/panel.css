@@ -52,6 +52,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; width: 18px; height: 
 footer { padding: 26px var(--pad) 19px; justify-content: center; gap: 5px; margin-top: auto; text-align: center; }
 footer svg { width: 14px; height: 14px; }
 #empty { text-align: center; max-width: 345px; margin: 0 auto; }
+#reading { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 48px 0; }
 .hero { display: block; width: 93%; max-width: 295px; margin: clamp(0px, 5vh, 48px) auto 0; }
 #guide { max-width: 36ch; margin: auto auto 24px; line-height: 1.6; }
 #empty .text { margin: 12px auto 0; }

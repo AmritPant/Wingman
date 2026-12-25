@@ -2,7 +2,7 @@ export interface Line {
   from: 'me' | 'them';
   text: string;
 }
-type DatedLine = Line & { when: string };
+type DatedLine = Line & { when: string; uncertain?: boolean };
 
 export const maxChars = 2000;
 export const maxLines = 12;
@@ -21,7 +21,7 @@ function numericDate(when: string) {
   return { first: +a, second: +b, year: +c + (c.length === 2 ? 2000 : 0), iso: false };
 }
 
-export function recent(rows: DatedLine[], now = new Date(), locale = navigator.language) {
+export function recent(rows: DatedLine[], now = new Date(), locale = navigator.language, includeOlder = false) {
   const dates = rows.map(row => numericDate(row.when));
   const order = new Intl.DateTimeFormat(locale).formatToParts(now)
     .find(part => part.type === 'day' || part.type === 'month')?.type;
@@ -39,16 +39,21 @@ export function recent(rows: DatedLine[], now = new Date(), locale = navigator.l
   let review = false;
   let trimmed = false;
   let skipped = false;
+  let uncertain = false;
   for (let i = rows.length - 1; i >= 0 && messages.length < maxLines; i--) {
     const date = dates[i];
     const row = rows[i];
-    if (!row || !date) {
-      skipped = true;
-      continue;
+    if (!row) continue;
+    if (!includeOlder) {
+      if (!date) {
+        skipped = true;
+        continue;
+      }
+      const [day, month] = date.iso || dayFirst ? [date.first, date.second] : [date.second, date.first];
+      if (!days.some(d => d.getDate() === day && d.getMonth() + 1 === month && d.getFullYear() === date.year)) continue;
+      if (!date.iso && !evidence && day !== month && day <= 12) review = true;
     }
-    const [day, month] = date.iso || dayFirst ? [date.first, date.second] : [date.second, date.first];
-    if (!days.some(d => d.getDate() === day && d.getMonth() + 1 === month && d.getFullYear() === date.year)) continue;
-    if (!date.iso && !evidence && day !== month && day <= 12) review = true;
+    if (row.uncertain) uncertain = true;
     if (row.text.length > remaining) {
       if (!messages.length) {
         messages.push({ from: row.from, text: row.text.slice(0, remaining - 1).trimEnd() + '…' });
@@ -59,7 +64,7 @@ export function recent(rows: DatedLine[], now = new Date(), locale = navigator.l
     messages.unshift({ from: row.from, text: row.text });
     remaining -= row.text.length;
   }
-  return { messages, review, trimmed, skipped };
+  return { messages, review, trimmed, skipped, uncertain };
 }
 
 export function parsePaste(input: string): Line[] {
